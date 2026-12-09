@@ -2,7 +2,8 @@
 
 Form Studio turns three or four photos of an object into a colored 3D mesh. Capture the object from known angles, generate its shape, then rotate it in the browser and export it for a website or a 3D printer. The Next.js workspace includes a browser reconstruction engine and an optional Python service for AI-assisted reconstruction on a local NVIDIA GPU.
 
-![Form Studio workspace showing a reconstructed teal spacer and four reference photos](readme_pics/workspace.png)
+<img width="1511" height="721" alt="Screenshot 2026-12-09 220818" src="https://github.com/user-attachments/assets/fb7a772e-22c1-4b89-b753-1a098ce3cc32" />
+
 
 ## Run locally
 
@@ -37,7 +38,8 @@ Keep the full object in frame against a plain, contrasting background. For side 
 
 Start with **Standard** mesh quality, then click **Generate model**. **Draft** is useful for checking photo order and alignment. **High** uses a finer reconstruction grid. On the GPU engine, **AI depth carving** estimates recesses that outlines alone cannot describe. Compare **Subtle**, **Balanced**, and **Strong** against a visible feature, such as the rim of an opening.
 
-![Model setup showing the ordered reference views, local GPU engine, mesh quality, and depth controls](readme_pics/model-setup.png)
+<img width="1477" height="697" alt="Screenshot 2026-12-09 220754" src="https://github.com/user-attachments/assets/868c2126-2178-4ec2-aa13-640cdc17234e" />
+
 
 ### 3. Inspect the result
 
@@ -45,7 +47,8 @@ Drag to orbit and scroll to zoom. Switch between **Solid** and **Wireframe** to 
 
 Check the model from an angle between two input photos. A round flange can match its front and right outlines while looking square from above. A top photo helps resolve that ambiguity. Hidden cavities, reflective surfaces, and fine details can still be inaccurate. Scaling the export to a measured height fixes the overall scale; other dimensions remain estimates.
 
-![Close-up of the reconstructed spacer showing its flange, central opening, and sampled surface colors](readme_pics/spacer-detail.png)
+<img width="846" height="556" alt="Screenshot 2026-12-09 220805" src="https://github.com/user-attachments/assets/1c4bbcf4-53a0-43f1-94ae-2bbde503b40b" />
+
 
 ### 4. Export at physical scale
 
