@@ -47,7 +47,6 @@ export default function Viewport({ geometry, color, wire, grid, spin, reset, onT
     controls.enableDamping = true;
     controls.minDistance = 2.8;
     controls.maxDistance = 15;
-    controls.maxPolarAngle = Math.PI * 0.51;
 
     camera.position.set(...HOME_CAMERA_POS);
     controls.target.set(0, 0, 0);

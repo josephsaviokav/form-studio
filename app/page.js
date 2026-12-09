@@ -74,7 +74,7 @@ export default function Page() {
   const [focusView, setFocusView] = useState(false);
   const [activeNav, setActiveNav] = useState('workspace');
 
-  const [photos, setPhotos] = useState([null, null, null, null]);
+  const [photos, setPhotos] = useState([null, null, null, null, null]);
   const [layout, setLayout] = useState('top');
   const [quality, setQuality] = useState('standard');
   const [engine, setEngine] = useState('cpu');
@@ -102,7 +102,7 @@ export default function Page() {
   const dialogRef = useRef(null);
 
   const modalTitleId = useId();
-  const angles = layout === 'top' ? ['Front', 'Right', 'Top', 'Back'] : ['Front', 'Right', 'Back', 'Left'];
+  const angles = layout === 'top' ? ['Front', 'Right', 'Top', 'Back', 'Bottom'] : ['Front', 'Right', 'Back', 'Left', 'Bottom'];
   const photoCount = photos.filter(Boolean).length;
   const readyToGenerate = photos.slice(0, 3).every(Boolean);
 
@@ -210,7 +210,7 @@ export default function Page() {
     for (const file of files) {
       const k = at >= 0 ? at : next.findIndex(p => !p);
       if (k < 0) {
-        problem = 'All four views are filled.';
+        problem = 'All five views are filled.';
         break;
       }
       if (!ACCEPTED_MIME.includes(file.type) || file.size > MAX_PHOTO_BYTES) {
@@ -247,13 +247,13 @@ export default function Page() {
 
   function handleLayoutChange(nextLayout) {
     setLayout(nextLayout);
-    setPhotos(([front, right, third, fourth]) => {
+    setPhotos(([front, right, third, fourth, bottom]) => {
       if (nextLayout === 'top') {
         if (fourth?.url) revokeUrl(fourth.url);
-        return [front, right, null, third];
+        return [front, right, null, third, bottom];
       }
       if (third?.url) revokeUrl(third.url);
-      return [front, right, fourth, null];
+      return [front, right, fourth, null, bottom];
     });
     setError('');
   }
@@ -266,17 +266,21 @@ export default function Page() {
 
     try {
       if (engine === 'gpu') {
+        if (photos[4] && !gpuInfo?.supports_bottom_view) {
+          throw new Error('Restart the updated local GPU backend and refresh its status to use a bottom photo.');
+        }
         const result = await reconstructGpu(activeUrls, {
           quality,
           layout,
           useDepth,
           depthStrength,
+          hasBottom: Boolean(photos[4]),
         });
         setGeometry(result.geometry);
         setModelMeta(result.meta);
       } else {
         await new Promise(resolve => setTimeout(resolve, 35));
-        const geom = await reconstruct(activeUrls, quality, layout);
+        const geom = await reconstruct(activeUrls, quality, layout, Boolean(photos[4]));
         setGeometry(geom);
         setModelMeta({
           vertices: geom.getAttribute('position')?.count || 0,
@@ -499,7 +503,7 @@ export default function Page() {
             <div className="formarea">
               <div className="fieldtitle">
                 <h3>Reference photos</h3>
-                <small>{photoCount} / 4</small>
+                <small>{photoCount} / 5</small>
               </div>
 
               <div className="settings">
@@ -511,14 +515,14 @@ export default function Page() {
                   onChange={e => handleLayoutChange(e.target.value)}
                 >
                   <option value="top">Include top view</option>
-                  <option value="side">Side views only</option>
+                  <option value="side">Side views</option>
                 </select>
               </div>
 
               <p>
                 {layout === 'top'
-                  ? 'Add front, right and top photos. In the top photo, point the object’s front toward the bottom edge. Back is optional.'
-                  : 'Add front, right and back photos. Left is optional.'}
+                  ? 'Add front, right and top photos. In the top photo, point the object’s front toward the bottom edge. Back and bottom are optional.'
+                  : 'Add front, right and back photos. Left and bottom are optional.'} For Bottom, roll the object upside down and keep its front edge toward the bottom of the photo.
               </p>
 
               <button
@@ -761,7 +765,7 @@ export default function Page() {
             <>
               <h2>Photograph your object</h2>
               <p>
-                Take level front and right photos, then either shoot straight down (front facing the bottom edge) or add back and left views. With the Local CUDA backend running, AI segmentation handles real-world backgrounds cleanly.
+                Take level front and right photos, then either shoot straight down (front facing the bottom edge) or add back and left views. For an underside photo, roll the object upside down from left to right and keep its front edge toward the bottom of the frame. With the Local CUDA backend running, AI segmentation handles real-world backgrounds cleanly.
               </p>
               <h2>GPU reconstruction</h2>
               <p>

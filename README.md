@@ -1,6 +1,6 @@
 # Form Studio
 
-Form Studio turns three or four photos of an object into a colored 3D mesh. Capture the object from known angles, generate its shape, then rotate it in the browser and export it for a website or a 3D printer. The Next.js workspace includes a browser reconstruction engine and an optional Python service for AI-assisted reconstruction on a local NVIDIA GPU.
+Form Studio turns three to five photos of an object into a colored 3D mesh. Capture the object from known angles, generate its shape, then rotate it in the browser and export it for a website or a 3D printer. The Next.js workspace includes a browser reconstruction engine and an optional Python service for AI-assisted reconstruction on a local NVIDIA GPU.
 
 ![Form Studio workspace showing a reconstructed teal spacer and four reference photos](readme_pics/workspace.png)
 
@@ -21,10 +21,12 @@ Open [Form Studio on localhost](http://127.0.0.1:4173). Select a model in the **
 
 Choose **Photo angles** before adding files. The first three slots in either layout are required. Each accepts one JPG, PNG, or WebP image up to 12 MB. Use the individual slots if the filenames are out of order.
 
-| Capture layout | First three photos, in order | Optional fourth | When to use it |
+| Capture layout | First three photos, in order | Optional views | When to use it |
 | --- | --- | --- | --- |
-| Include top view | Front, right, top | Back | The overhead image describes the footprint and openings visible from above. |
-| Side views only | Front, right, back | Left | Useful when the available photos were all taken at object height. |
+| Include top view | Front, right, top | Back, bottom | The overhead image describes the footprint and openings visible from above. |
+| Side views | Front, right, back | Left, bottom | Useful when the available photos were all taken at object height. |
+
+The bottom slot works independently of the fourth slot. For an underside photo, roll the object upside down from left to right with its front edge still toward the bottom of the frame. The browser uses the mirrored underside projection for outline and color. The local AI engine can also estimate the depth of visible recesses.
 
 Keep the full object in frame against a plain, contrasting background. For side views, keep the camera level at a consistent distance and turn the object by quarter turns. For the top view, shoot straight down with the **front of the object facing the bottom edge of the image**. This orientation lets the overhead outline line up with the side views.
 

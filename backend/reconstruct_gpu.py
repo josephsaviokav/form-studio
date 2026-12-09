@@ -39,8 +39,8 @@ QUALITY_RESOLUTIONS = {
 }
 
 VIEW_CONFIGS = {
-    "top": ["front", "right", "top", "back"],
-    "side": ["front", "right", "back", "left"],
+    "top": ["front", "right", "top", "back", "bottom"],
+    "side": ["front", "right", "back", "left", "bottom"],
 }
 
 
@@ -63,6 +63,19 @@ def _largest_component(mask: np.ndarray) -> np.ndarray:
     counts[0] = 0
     best = int(np.argmax(counts))
     return labeled == best
+
+
+def _clean_ai_mask(mask: np.ndarray) -> np.ndarray:
+    """Remove isolated segmentation noise while preserving handles and through-holes."""
+    foreground = _largest_component(mask)
+    gaps = ndimage.binary_fill_holes(foreground) & ~foreground
+    labels, count = ndimage.label(gaps)
+    if count == 0:
+        return foreground
+    # Only repair enclosed specks of one or two pixels at segmentation resolution.
+    small = np.bincount(labels.ravel()) <= 2
+    small[0] = False
+    return foreground | small[labels]
 
 
 def _border_fallback_mask(rgba: np.ndarray) -> np.ndarray:
@@ -127,6 +140,7 @@ class GPURecontructor:
             vram_mb = round(props.total_memory / (1024 * 1024))
         return {
             "ok": True,
+            "supports_bottom_view": True,
             "device": self.device.type,
             "gpu_name": gpu_name,
             "vram_mb": vram_mb,
@@ -234,11 +248,7 @@ class GPURecontructor:
                 pred = (pred - pmin) / (pmax - pmin)
             prob = pred.detach().cpu().numpy()
 
-        mask = prob > 0.5
-        mask = _largest_component(mask)
-        # Fill small enclosed interior holes caused by specular highlights.
-        mask = ndimage.binary_fill_holes(mask)
-        return mask
+        return _clean_ai_mask(prob > 0.5)
 
     def estimate_depth(self, img_rgb: Image.Image) -> np.ndarray | None:
         """Return relative distance map in [0, 1] (0=near, 1=far) matching image size."""
@@ -353,13 +363,16 @@ class GPURecontructor:
         layout: str = "side",
         use_depth: bool = True,
         depth_strength: float = 0.55,
+        has_bottom: bool = False,
     ) -> tuple[bytes, dict[str, Any]]:
-        if len(images) < 3 or len(images) > 4:
-            raise ValueError("Add three or four views to build a model.")
+        if len(images) < 3 or len(images) > 5 or (has_bottom and len(images) < 4):
+            raise ValueError("Add three to five views to build a model.")
         if layout not in VIEW_CONFIGS:
             raise ValueError("Invalid layout mode.")
 
         view_names = VIEW_CONFIGS[layout][:len(images)]
+        if has_bottom:
+            view_names[-1] = "bottom"
         resolution = QUALITY_RESOLUTIONS.get(str(quality).lower(), 152)
 
         with self._lock:
@@ -372,11 +385,11 @@ class GPURecontructor:
                 torch.cuda.empty_cache()
 
             overhead = layout == "top"
-            back_view = views[3] if (overhead and len(views) > 3) else (views[2] if not overhead else None)
+            back_view = views[3] if (overhead and "back" in view_names) else (views[2] if not overhead else None)
             width = (views[0].aspect + back_view.aspect) * 0.5 if back_view else views[0].aspect
             depth_dim = (
                 (views[1].aspect + views[3].aspect) * 0.5
-                if (not overhead and len(views) > 3)
+                if "left" in view_names
                 else views[1].aspect
             )
 
@@ -407,7 +420,7 @@ class GPURecontructor:
             with torch.inference_mode():
                 xg, yg = torch.meshgrid(xs, ys, indexing="ij")  # (gx, gy)
                 for view in views:
-                    sdf_scale = depth_dim if view.view_name == "top" else 1.0
+                    sdf_scale = depth_dim if view.view_name in ("top", "bottom") else 1.0
                     sdf_tex = (
                         torch.from_numpy(view.sdf_crop * sdf_scale).to(self.device)[None, None, :, :]
                     )
@@ -427,6 +440,8 @@ class GPURecontructor:
                             u, v = 1.0 - x3, 1.0 - y3
                         elif view.view_name == "left":
                             u, v = z3, 1.0 - y3
+                        elif view.view_name == "bottom":
+                            u, v = 1.0 - x3, z3
                         else:  # top
                             u, v = x3, z3
 
@@ -568,11 +583,11 @@ class GPURecontructor:
                 axis_extent = width
                 u_coords = zs[None, :].expand(gy, gz)
                 v_coords = (1.0 - ys)[:, None].expand(gy, gz)
-            else:  # top
+            else:  # top or bottom
                 ray_dim = 1
-                d_vals = 1.0 - ys
+                d_vals = ys if name == "bottom" else 1.0 - ys
                 axis_extent = 1.0
-                u_coords = xs[:, None].expand(gx, gz)
+                u_coords = (1.0 - xs if name == "bottom" else xs)[:, None].expand(gx, gz)
                 v_coords = zs[None, :].expand(gx, gz)
 
             has_hit = inside.any(dim=ray_dim)
@@ -762,6 +777,8 @@ class GPURecontructor:
                 u, v, n_dot = 1.0 - x, 1.0 - y, -nz
             elif view.view_name == "left":
                 u, v, n_dot = z, 1.0 - y, -nx
+            elif view.view_name == "bottom":
+                u, v, n_dot = 1.0 - x, z, -ny
             else:  # top
                 u, v, n_dot = x, z, ny
 

@@ -51,11 +51,12 @@ async def reconstruct_endpoint(
     files: Annotated[list[UploadFile], File(...)],
     quality: Annotated[str, Form()] = "standard",
     layout: Annotated[str, Form()] = "side",
+    has_bottom: Annotated[bool, Form()] = False,
     use_depth: Annotated[bool, Form()] = True,
     depth_strength: Annotated[float, Form()] = 0.55,
 ) -> Response:
-    if len(files) < 3 or len(files) > 4:
-        raise HTTPException(status_code=400, detail="Provide 3 or 4 reference images.")
+    if len(files) < 3 or len(files) > 5:
+        raise HTTPException(status_code=400, detail="Provide 3 to 5 reference images.")
 
     raw_images: list[bytes] = []
     for upload in files:
@@ -71,6 +72,7 @@ async def reconstruct_endpoint(
         glb_bytes, meta = reconstructor.reconstruct(
             raw_images,
             quality=quality,
+            has_bottom=has_bottom,
             layout=layout,
             use_depth=use_depth,
             depth_strength=depth_strength,
