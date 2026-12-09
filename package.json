@@ -1,1 +1,1 @@
-{"name":"form-studio","private":true,"scripts":{"dev":"next dev","build":"next build"},"dependencies":{"next":"^16.0.0","react":"^19.0.0","react-dom":"^19.0.0","three":"^0.182.0","fflate":"^0.8.2","lucide-react":"^0.468.0"}}
+{"name":"form-studio","private":true,"scripts":{"dev":"next dev","build":"next build","gpu":"backend\\.venv\\Scripts\\python.exe backend\\server.py"},"dependencies":{"next":"^16.0.0","react":"^19.0.0","react-dom":"^19.0.0","three":"^0.182.0","fflate":"^0.8.2","lucide-react":"^0.468.0"}}

@@ -3,3 +3,7 @@ node_modules/
 out/
 .sites/
 *.log
+backend/.venv/
+.cache/
+__pycache__/
+*.pyc
